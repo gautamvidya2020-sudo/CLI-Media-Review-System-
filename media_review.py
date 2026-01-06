@@ -209,12 +209,16 @@ def main():
     elif args.search:
         results = search_media(args.search)
         if not results:
-            print(f"\n[SEARCH] No results found for '{args.search}'\n")
+            print(f"\n[SEARCH] Media '{args.search}' is not present in the database.\n")
         else:
             print(f"\n[SEARCH] Search results for '{args.search}':")
-            print("-" * 50)
-            for media_id, title, media_type in results:
-                print(f"  ID: {media_id:3d} | {title:30s} | Type: {media_type}")
+            print("-" * 70)
+            # Format: (id, title, type, avg_rating, review_count)
+            for media_id, title, media_type, avg_rating, review_count in results:
+                if avg_rating is not None:
+                    print(f"  ID: {media_id:3d} | {title:30s} | Type: {media_type:10s} | Rating: {avg_rating:4.2f}/5")
+                else:
+                    print(f"  ID: {media_id:3d} | {title:30s} | Type: {media_type:10s} | Rating: nil")
             print()
     
     # Handle top-rated command

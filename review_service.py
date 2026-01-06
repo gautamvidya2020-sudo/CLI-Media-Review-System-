@@ -138,13 +138,14 @@ def get_all_media():
 
 def search_media(title):
     """
-    Search media by title.
+    Search media by title with rating information.
     
     Args:
         title (str): Search term
         
     Returns:
-        list: List of tuples (id, title, type)
+        list: List of tuples (id, title, type, avg_rating, review_count)
+              avg_rating is None if no reviews exist
     """
     cache_key = f"search_{title.lower()}"
     cached = get_cached(cache_key)
@@ -154,15 +155,35 @@ def search_media(title):
     conn = get_connection()
     cur = conn.cursor()
     
-    cur.execute(
-        "SELECT id, title, type FROM media WHERE title LIKE ? ORDER BY title",
-        (f'%{title}%',)
-    )
+    # Get media with rating information (LEFT JOIN to include media without reviews)
+    cur.execute("""
+        SELECT 
+            m.id,
+            m.title,
+            m.type,
+            ROUND(AVG(r.rating), 2) as avg_rating,
+            COUNT(r.id) as review_count
+        FROM media m
+        LEFT JOIN reviews r ON m.id = r.media_id
+        WHERE m.title LIKE ?
+        GROUP BY m.id
+        ORDER BY m.title
+    """, (f'%{title}%',))
+    
     result = cur.fetchall()
     conn.close()
     
-    set_cached(cache_key, result, expiration=30)
-    return result
+    # Convert None ratings to None explicitly
+    formatted_result = []
+    for row in result:
+        media_id, media_title, media_type, avg_rating, review_count = row
+        # If review_count is 0, avg_rating should be None
+        if review_count == 0:
+            avg_rating = None
+        formatted_result.append((media_id, media_title, media_type, avg_rating, review_count))
+    
+    set_cached(cache_key, formatted_result, expiration=30)
+    return formatted_result
 
 
 def get_top_rated(limit=5):

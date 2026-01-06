@@ -211,7 +211,7 @@ def get_recommendations(user_id):
         user_id (int): User ID
         
     Returns:
-        list: List of recommended media
+        list: List of recommended media tuples (id, title, type, avg_rating, review_count)
     """
     cache_key = f"recommendations_{user_id}"
     cached = get_cached(cache_key)
@@ -231,12 +231,24 @@ def get_recommendations(user_id):
     
     user_types = [row[0] for row in cur.fetchall()]
     
+    recommendations = []
+    
     if not user_types:
-        # If user has no reviews, return top-rated media
-        recommendations = get_top_rated(limit=5)
+        # If user has no reviews, return top-rated media with reviews
+        # Convert format from (title, avg_rating, type, review_count) to (id, title, type, avg_rating, review_count)
+        top_rated = get_top_rated(limit=5)
+        for title, avg_rating, media_type, review_count in top_rated:
+            # Get media ID
+            cur.execute("SELECT id FROM media WHERE title = ? AND type = ?", (title, media_type))
+            result = cur.fetchone()
+            if result:
+                media_id = result[0]
+                recommendations.append((media_id, title, media_type, avg_rating, review_count))
     else:
-        # Get top-rated media in user's preferred types
+        # Get top-rated media in user's preferred types that user hasn't reviewed
         placeholders = ','.join(['?'] * len(user_types))
+        
+        # First, try to get media with reviews that user hasn't reviewed
         cur.execute(f"""
             SELECT 
                 m.id,
@@ -256,8 +268,51 @@ def get_recommendations(user_id):
         """, user_types + [user_id])
         
         recommendations = cur.fetchall()
+        
+        # If not enough recommendations, add unreviewed media of preferred types
+        if len(recommendations) < 5:
+            reviewed_media_ids = [r[0] for r in recommendations]
+            reviewed_media_ids_str = ','.join([str(mid) for mid in reviewed_media_ids]) if reviewed_media_ids else '0'
+            
+            cur.execute(f"""
+                SELECT 
+                    m.id,
+                    m.title,
+                    m.type,
+                    COALESCE(ROUND(AVG(r.rating), 2), 0.0) as avg_rating,
+                    COUNT(r.id) as review_count
+                FROM media m
+                LEFT JOIN reviews r ON m.id = r.media_id
+                WHERE m.type IN ({placeholders})
+                AND m.id NOT IN (
+                    SELECT media_id FROM reviews WHERE user_id = ?
+                )
+                AND m.id NOT IN ({reviewed_media_ids_str})
+                GROUP BY m.id
+                ORDER BY avg_rating DESC, review_count DESC, m.title
+                LIMIT ?
+            """, user_types + [user_id] + [5 - len(recommendations)])
+            
+            additional = cur.fetchall()
+            recommendations.extend(additional)
+        
+        # If still no recommendations, fall back to top-rated media
+        if not recommendations:
+            top_rated = get_top_rated(limit=5)
+            for title, avg_rating, media_type, review_count in top_rated:
+                cur.execute("SELECT id FROM media WHERE title = ? AND type = ?", (title, media_type))
+                result = cur.fetchone()
+                if result:
+                    media_id = result[0]
+                    # Check if user hasn't reviewed this media
+                    cur.execute("SELECT COUNT(*) FROM reviews WHERE user_id = ? AND media_id = ?", (user_id, media_id))
+                    if cur.fetchone()[0] == 0:
+                        recommendations.append((media_id, title, media_type, avg_rating, review_count))
     
     conn.close()
+    
+    # Limit to 5 recommendations
+    recommendations = recommendations[:5]
     
     set_cached(cache_key, recommendations, expiration=120)
     return recommendations

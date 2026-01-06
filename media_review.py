@@ -238,16 +238,14 @@ def main():
         else:
             print(f"\n[RECOMMENDATIONS] Recommendations for User {args.recommend}:")
             print("-" * 70)
-            if isinstance(recommendations[0], tuple) and len(recommendations[0]) == 5:
-                # Format: (id, title, type, avg_rating, review_count)
-                for media_id, title, media_type, avg_rating, review_count in recommendations:
+            # Format: (id, title, type, avg_rating, review_count)
+            for media_id, title, media_type, avg_rating, review_count in recommendations:
+                if review_count > 0:
                     print(f"  ID: {media_id:3d} | {title:30s} | "
-                          f"Rating: {avg_rating:4.2f}/5 | Type: {media_type}")
-            else:
-                # Format: (title, avg_rating, type, review_count)
-                for title, avg_rating, media_type, review_count in recommendations:
-                    print(f"  {title:30s} | Rating: {avg_rating:4.2f}/5 | "
-                          f"Type: {media_type:10s} | Reviews: {review_count}")
+                          f"Rating: {avg_rating:4.2f}/5 | Type: {media_type:10s} | Reviews: {review_count}")
+                else:
+                    print(f"  ID: {media_id:3d} | {title:30s} | "
+                          f"Rating: N/A (No reviews yet) | Type: {media_type:10s}")
             print()
     
     # Handle register-user command

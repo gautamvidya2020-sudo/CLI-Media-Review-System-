@@ -44,6 +44,19 @@ def create_tables():
         )
     """)
 
+    # Create favorites table
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS favorites (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            media_id INTEGER NOT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(user_id, media_id),
+            FOREIGN KEY(user_id) REFERENCES users(id),
+            FOREIGN KEY(media_id) REFERENCES media(id)
+        )
+    """)
+
     conn.commit()
     conn.close()
 

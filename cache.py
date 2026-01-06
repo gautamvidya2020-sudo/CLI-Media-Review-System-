@@ -28,9 +28,31 @@ def get_redis_client():
     return redis_client
 
 
+def _convert_to_tuples(obj):
+    """
+    Recursively convert lists to tuples to restore original data structure.
+    JSON serialization converts tuples to lists, so we need to convert them back.
+    For lists of lists (representing tuples), convert inner lists to tuples but keep outer as list.
+    """
+    if isinstance(obj, list):
+        # Check if this is a list of lists/tuples (like database results)
+        if obj and isinstance(obj[0], (list, tuple)):
+            # This is likely a list of tuples from database - convert inner lists to tuples
+            return [_convert_to_tuples(item) for item in obj]
+        else:
+            # This might be a single tuple that was converted to a list
+            # Convert to tuple if it contains simple types
+            return tuple(_convert_to_tuples(item) for item in obj)
+    elif isinstance(obj, dict):
+        return {key: _convert_to_tuples(value) for key, value in obj.items()}
+    else:
+        return obj
+
+
 def get_cached(key):
     """
     Retrieve cached value by key.
+    Converts lists back to tuples to maintain original data structure.
     
     Args:
         key (str): Cache key
@@ -45,7 +67,10 @@ def get_cached(key):
     try:
         value = client.get(key)
         if value:
-            return json.loads(value)
+            print("[CACHE HIT] Fetched from cache memory")
+            decoded = json.loads(value)
+            # Convert lists back to tuples to restore original structure
+            return _convert_to_tuples(decoded)
     except (json.JSONDecodeError, redis.RedisError):
         return None
     return None

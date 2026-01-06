@@ -95,6 +95,12 @@ def main():
     
     parser.add_argument(
         "--h",
+        dest="help",
+        action="store_true",
+        help="Show help message"
+    )
+    
+    parser.add_argument(
         "--help",
         dest="help",
         action="store_true",
@@ -114,7 +120,7 @@ def main():
         if not media_list:
             print("\nNo media found in the database.")
         else:
-            print("\n📺 Available Media:")
+            print("\nAvailable Media:")
             print("-" * 50)
             for media_id, title, media_type in media_list:
                 print(f"  ID: {media_id:3d} | {title:30s} | Type: {media_type}")
@@ -138,7 +144,7 @@ def main():
             # Add review in a separate thread for multithreading demo
             def review_thread():
                 add_review(user_id, media_id, rating, comment)
-                print(f"\n✅ Review added successfully!")
+                print(f"\n[SUCCESS] Review added successfully!")
                 print(f"   Media ID: {media_id}")
                 print(f"   Rating: {rating}/5")
                 print(f"   Comment: {comment}\n")
@@ -156,9 +162,9 @@ def main():
     elif args.search:
         results = search_media(args.search)
         if not results:
-            print(f"\n🔍 No results found for '{args.search}'\n")
+            print(f"\n[SEARCH] No results found for '{args.search}'\n")
         else:
-            print(f"\n🔍 Search results for '{args.search}':")
+            print(f"\n[SEARCH] Search results for '{args.search}':")
             print("-" * 50)
             for media_id, title, media_type in results:
                 print(f"  ID: {media_id:3d} | {title:30s} | Type: {media_type}")
@@ -168,9 +174,9 @@ def main():
     elif args.top_rated:
         top_media = get_top_rated()
         if not top_media:
-            print("\n⭐ No rated media found.\n")
+            print("\n[TOP-RATED] No rated media found.\n")
         else:
-            print("\n⭐ Top-Rated Media:")
+            print("\n[TOP-RATED] Top-Rated Media:")
             print("-" * 70)
             for title, avg_rating, media_type, review_count in top_media:
                 print(f"  {title:30s} | Rating: {avg_rating:4.2f}/5 | "
@@ -181,9 +187,9 @@ def main():
     elif args.recommend:
         recommendations = get_recommendations(args.recommend)
         if not recommendations:
-            print(f"\n💡 No recommendations found for user {args.recommend}\n")
+            print(f"\n[RECOMMENDATIONS] No recommendations found for user {args.recommend}\n")
         else:
-            print(f"\n💡 Recommendations for User {args.recommend}:")
+            print(f"\n[RECOMMENDATIONS] Recommendations for User {args.recommend}:")
             print("-" * 70)
             if isinstance(recommendations[0], tuple) and len(recommendations[0]) == 5:
                 # Format: (id, title, type, avg_rating, review_count)

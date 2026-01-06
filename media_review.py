@@ -23,9 +23,9 @@ Media Review System - CLI Commands
 Available Commands:
 -------------------
 --list                    View all available media
---review <media_id> <rating> <comment>
+--review <user_id> <media_id> <rating> <comment>
                          Add a review for a media item
-                         Example: --review 1 5 "Great movie!"
+                         Example: --review 1 5 5 "Great movie!"
                          
 --search <title>         Search media by title
                          Example: --search "3 Idiots"
@@ -57,7 +57,7 @@ Available Commands:
 Examples:
 ---------
 python media_review.py --list
-python media_review.py --review 1 5 "Excellent movie!"
+python media_review.py --review 1 5 5 "Excellent movie!"
 python media_review.py --search "Dangal"
 python media_review.py --top-rated
 python media_review.py --recommend 1
@@ -91,9 +91,9 @@ def main():
     
     parser.add_argument(
         "--review",
-        nargs=3,
-        metavar=('MEDIA_ID', 'RATING', 'COMMENT'),
-        help="Add a review: --review <media_id> <rating(1-5)> <comment>"
+        nargs=4,
+        metavar=('USER_ID', 'MEDIA_ID', 'RATING', 'COMMENT'),
+        help="Add a review: --review <user_id> <media_id> <rating(1-5)> <comment>"
     )
     
     parser.add_argument(
@@ -178,7 +178,8 @@ def main():
     # Handle review command
     elif args.review:
         try:
-            media_id, rating, comment = args.review
+            user_id, media_id, rating, comment = args.review
+            user_id = int(user_id)
             media_id = int(media_id)
             rating = int(rating)
             
@@ -186,14 +187,11 @@ def main():
                 print("Error: Rating must be between 1 and 5")
                 return
             
-            # For simplicity, using user_id=1 (can be extended)
-            # In a real system, you'd get this from authentication
-            user_id = 1
-            
             # Add review in a separate thread for multithreading demo
             def review_thread():
                 add_review(user_id, media_id, rating, comment)
                 print(f"\n[SUCCESS] Review added successfully!")
+                print(f"   User ID: {user_id}")
                 print(f"   Media ID: {media_id}")
                 print(f"   Rating: {rating}/5")
                 print(f"   Comment: {comment}\n")
@@ -203,7 +201,7 @@ def main():
             thread.join()
             
         except ValueError:
-            print("Error: media_id and rating must be integers")
+            print("Error: user_id, media_id and rating must be integers")
         except Exception as e:
             print(f"Error adding review: {e}")
     

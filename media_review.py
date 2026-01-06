@@ -239,13 +239,10 @@ def main():
             print(f"\n[RECOMMENDATIONS] Recommendations for User {args.recommend}:")
             print("-" * 70)
             # Format: (id, title, type, avg_rating, review_count)
+            # All recommendations should have reviews (review_count > 0)
             for media_id, title, media_type, avg_rating, review_count in recommendations:
-                if review_count > 0:
-                    print(f"  ID: {media_id:3d} | {title:30s} | "
-                          f"Rating: {avg_rating:4.2f}/5 | Type: {media_type:10s} | Reviews: {review_count}")
-                else:
-                    print(f"  ID: {media_id:3d} | {title:30s} | "
-                          f"Rating: N/A (No reviews yet) | Type: {media_type:10s}")
+                print(f"  ID: {media_id:3d} | {title:30s} | "
+                      f"Rating: {avg_rating:4.2f}/5 | Type: {media_type:10s} | Reviews: {review_count}")
             print()
     
     # Handle register-user command

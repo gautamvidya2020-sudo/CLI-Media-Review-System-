@@ -1,4 +1,3 @@
-
 # Media Review System
 
 A CLI-based Media Review System that allows users to review movies, web shows, and songs, store ratings, and retrieve recommendations.
@@ -144,7 +143,3 @@ Each phase is committed separately for easy rollback:
 ## License
 
 This project is for educational purposes.
-
-
-
-

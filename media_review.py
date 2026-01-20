@@ -198,7 +198,7 @@ def main():
             
             thread = threading.Thread(target=review_thread)
             thread.start()
-            thread.join()
+           
             
         except ValueError:
             print("Error: user_id, media_id and rating must be integers")
